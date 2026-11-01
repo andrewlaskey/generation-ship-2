@@ -47,9 +47,9 @@ const Loading: React.FC<LoadingProps> = ({ isLoading }) => {
     }
 
     return () => {
-      if (containerRef.current) {
-        tl.clear();
+      tl.kill();
 
+      if (containerRef.current) {
         gsap.to(containerRef.current, {
           duration: 0.5,
           autoAlpha: 0,

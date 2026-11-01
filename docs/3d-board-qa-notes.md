@@ -84,14 +84,17 @@ behave the same way.
 - **The 3D board's day/night cycle isn't synced with the FPV view's.** Each view starts its
   own cycle at noon.
 
-## Existing issues noticed (not changed)
+## Existing issues fixed
 
-- `ThreeTreeTileHandler.addTree` (FPV view) uses `Math.floor` on a fractional scale range, so
-  about 29% of level-1 trees get a scale of 0 and are invisible. Levels 2 and 3 only ever get
-  whole-number scales. The board view uses its own continuous scale.
-- `ThreeDView` never stops its `ThreeDayNightCycle` timeline when it unmounts, so each visit
-  to the FPV view leaves a gsap timeline running. I added `ThreeDayNightCycle.stop()`, which
-  the board renderer uses. The FPV view could call it too.
+- `ThreeTreeTileHandler.addTree` (FPV view) used `Math.floor` on a fractional scale range, so
+  about 29% of level-1 trees got a scale of 0 and were invisible, and levels 2 and 3 only ever
+  got whole-number scales. Tree scale is now continuous within each level's min/max range.
+- `ThreeDView` never stopped its `ThreeDayNightCycle` timeline or disposed its WebGL renderer
+  when it unmounted, so each visit to the FPV view left both running. The new
+  `ThreeWorldManager.dispose()` handles both and runs on unmount.
+- While fixing that, two more leaked repeating timelines turned up on every FPV visit:
+  `ThreeMeditator` (now killed via `ThreeMeditator.dispose()`) and the `Loading` widget, whose
+  unmount cleared its timeline instead of killing it.
 
 ## QA checklist
 

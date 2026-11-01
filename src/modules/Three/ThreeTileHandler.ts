@@ -299,7 +299,7 @@ export class ThreeTreeTileHandler implements ThreeTileHandler {
       maxScale = 1;
     }
 
-    const randomScale = Math.floor(Math.random() * (maxScale - minScale + 1)) + minScale;
+    const randomScale = minScale + Math.random() * (maxScale - minScale);
     dummy.scale.set(randomScale, randomScale, randomScale);
 
     dummy.updateMatrix();

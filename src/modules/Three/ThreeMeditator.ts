@@ -181,4 +181,8 @@ export default class ThreeMeditator {
   public stopMeditating(): void {
     this.tl.clear();
   }
+
+  public dispose(): void {
+    this.tl.kill();
+  }
 }

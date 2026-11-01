@@ -338,6 +338,8 @@ const ThreeDView: React.FC<ThreeDViewProps> = ({ gameManager, setActiveTool }) =
           canvas.removeEventListener('touchend', handleTouchEnd);
           canvas.removeEventListener('touchcancel', handleTouchEnd);
           canvas.removeEventListener('touchmove', handleTouchMove);
+
+          manager.dispose();
         };
       }
     }

@@ -76,6 +76,13 @@ export class ThreeWorldManager {
     this.renderer.render(this.scene, this.camera);
   }
 
+  dispose(): void {
+    this.dayNightController.stop();
+    this.meditator.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+
   onResize(width: number, height: number): void {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
