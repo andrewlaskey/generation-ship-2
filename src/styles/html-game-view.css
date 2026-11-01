@@ -119,6 +119,27 @@
   margin-right: 0.5em;
 }
 
+.info-bar .board-view-toggle {
+  min-width: 4.5em;
+  padding-left: 0.75em;
+  padding-right: 0.75em;
+  font-size: 1em;
+}
+
+@media (max-width: 500px) {
+  /* Leave room for the board view toggle next to the scoreboard */
+  .info-bar .button {
+    padding-left: 1.1em;
+    padding-right: 1.1em;
+  }
+
+  .info-bar .board-view-toggle {
+    min-width: 3.5em;
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+  }
+}
+
 .scoreboard {
   display: flex;
   justify-content: flex-end;

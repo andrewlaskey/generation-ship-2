@@ -10,6 +10,42 @@ import { UserScoreHistory } from '@/modules/UserScoreHistory';
 import EndGameRecap from './EndGameRecap';
 import ThreeDView from './ThreedView';
 import AboutModal from './AboutModal';
+import GameBoard3D from './GameBoard3D/GameBoard3D';
+
+export type BoardViewOption = 'flat' | '3d' | 'glyph';
+
+const BOARD_VIEW_STORAGE_KEY = 'boardView';
+const BOARD_VIEW_ORDER: BoardViewOption[] = ['flat', '3d', 'glyph'];
+const BOARD_VIEW_LABELS: Record<BoardViewOption, string> = {
+  flat: '2D',
+  '3d': '3D',
+  glyph: 'ᚫ3D',
+};
+const BOARD_VIEW_TITLES: Record<BoardViewOption, string> = {
+  flat: 'Board view: classic',
+  '3d': 'Board view: 3D models',
+  glyph: 'Board view: 3D glyphs',
+};
+
+const loadBoardView = (): BoardViewOption => {
+  try {
+    const saved = window.localStorage.getItem(BOARD_VIEW_STORAGE_KEY);
+    if (saved && BOARD_VIEW_ORDER.includes(saved as BoardViewOption)) {
+      return saved as BoardViewOption;
+    }
+  } catch {
+    // Storage can be unavailable (private mode etc.); fall back to the default
+  }
+  return 'flat';
+};
+
+const saveBoardView = (view: BoardViewOption) => {
+  try {
+    window.localStorage.setItem(BOARD_VIEW_STORAGE_KEY, view);
+  } catch {
+    // Not critical if this doesn't persist
+  }
+};
 
 export type ControlViewOption = 'default' | 'inspect' | '3d' | 'graph';
 export interface GridCell {
@@ -37,6 +73,7 @@ const GameView: React.FC<GameViewProps> = ({
   const [showPlayerActions, setShowPlayerActions] = useState(false);
   const [gameState, setGameState] = useState<GameState>(gameManager.state);
   const [forceUpdate, setForceUpdate] = useState(0);
+  const [boardView, setBoardView] = useState<BoardViewOption>(loadBoardView);
 
   const ecoScore = gameManager.getPlayerScore('ecology');
   const popScore = gameManager.getPlayerScore('population');
@@ -56,6 +93,16 @@ const GameView: React.FC<GameViewProps> = ({
 
   const handleCloseHelp = () => {
     setShowHelp(false);
+  };
+
+  const changeBoardView = (view: BoardViewOption) => {
+    setBoardView(view);
+    saveBoardView(view);
+  };
+
+  const handleBoardViewClick = () => {
+    const next = (BOARD_VIEW_ORDER.indexOf(boardView) + 1) % BOARD_VIEW_ORDER.length;
+    changeBoardView(BOARD_VIEW_ORDER[next]);
   };
 
   const handleQuit = () => {
@@ -182,17 +229,37 @@ const GameView: React.FC<GameViewProps> = ({
                     <path d="M12.984 9v-2.016h-1.969v2.016h1.969zM12.984 17.016v-6h-1.969v6h1.969zM12 2.016q4.125 0 7.055 2.93t2.93 7.055-2.93 7.055-7.055 2.93-7.055-2.93-2.93-7.055 2.93-7.055 7.055-2.93z"></path>
                   </svg>
                 </button>
+                <button
+                  className="button board-view-toggle"
+                  onClick={handleBoardViewClick}
+                  title={BOARD_VIEW_TITLES[boardView]}
+                  aria-label={BOARD_VIEW_TITLES[boardView]}
+                >
+                  {BOARD_VIEW_LABELS[boardView]}
+                </button>
               </div>
               <Scoreboard ecology={ecoScore} population={popScore} />
             </div>
-            <GameBoardGrid
-              gameBoard={gameManager.gameBoard}
-              handleCellClick={handleCellClick}
-              selectedHandItem={selectedHandItem}
-              selectedGridCell={selectedGridCell}
-              forceUpdate={forceUpdate}
-              animate={true}
-            />
+            {boardView === 'flat' ? (
+              <GameBoardGrid
+                gameBoard={gameManager.gameBoard}
+                handleCellClick={handleCellClick}
+                selectedHandItem={selectedHandItem}
+                selectedGridCell={selectedGridCell}
+                forceUpdate={forceUpdate}
+                animate={true}
+              />
+            ) : (
+              <GameBoard3D
+                mode={boardView === '3d' ? 'models' : 'glyphs'}
+                gameBoard={gameManager.gameBoard}
+                handleCellClick={handleCellClick}
+                selectedHandItem={selectedHandItem}
+                selectedGridCell={selectedGridCell}
+                forceUpdate={forceUpdate}
+                onError={() => changeBoardView('flat')}
+              />
+            )}
             {gameState === GameState.Playing && (
               <PlayerControls
                 gameManager={gameManager}

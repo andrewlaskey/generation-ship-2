@@ -10,6 +10,7 @@ export class ThreeDayNightCycle {
   private fog: THREE.Fog | null = null;
   public sunLight: THREE.DirectionalLight | null = null;
   private instanceManager: ThreeInstanceManager | null = null;
+  private habitatMaterials: THREE.MeshStandardMaterial[] = [];
 
   constructor() {
     this.tl = gsap.timeline({ repeat: -1 });
@@ -53,6 +54,10 @@ export class ThreeDayNightCycle {
 
     // Start the timeline playing
     this.tl.play(0);
+  }
+
+  public stop(): void {
+    this.tl.kill();
   }
 
   addSunArc(sunArc: THREE.Group): void {
@@ -311,35 +316,29 @@ export class ThreeDayNightCycle {
     this.instanceManager = manager;
   }
 
+  // For habitat materials that aren't owned by an instance manager (e.g. the 3D game board)
+  addHabitatMaterials(materials: THREE.MeshStandardMaterial[]): void {
+    this.habitatMaterials.push(...materials);
+  }
+
+  private setHabitatLights(intensity: number): void {
+    this.instanceManager?.getInstanceCollection().forEach((element, key) => {
+      if (key.includes('house.glb') && element.material instanceof THREE.MeshStandardMaterial) {
+        element.material.emissiveIntensity = intensity;
+        element.material.needsUpdate = true;
+      }
+    });
+
+    this.habitatMaterials.forEach(material => {
+      material.emissiveIntensity = intensity;
+      material.needsUpdate = true;
+    });
+  }
+
   private updateHabitatLights(): void {
-    if (!this.instanceManager) return;
+    if (!this.instanceManager && this.habitatMaterials.length === 0) return;
 
-    const collection = this.instanceManager.getInstanceCollection();
-
-    this.tl.call(
-      () => {
-        collection.forEach((element, key) => {
-          if (key.includes('house.glb') && element.material instanceof THREE.MeshStandardMaterial) {
-            element.material.emissiveIntensity = 1;
-            element.material.needsUpdate = true;
-          }
-        });
-      },
-      [],
-      'night'
-    );
-
-    this.tl.call(
-      () => {
-        collection.forEach((element, key) => {
-          if (key.includes('house.glb') && element.material instanceof THREE.MeshStandardMaterial) {
-            element.material.emissiveIntensity = 0;
-            element.material.needsUpdate = true;
-          }
-        });
-      },
-      [],
-      'sunrise'
-    );
+    this.tl.call(() => this.setHabitatLights(1), [], 'night');
+    this.tl.call(() => this.setHabitatLights(0), [], 'sunrise');
   }
 }
