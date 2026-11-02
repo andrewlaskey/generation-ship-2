@@ -266,6 +266,11 @@ const GLYPH_PADDING = 12;
 const GLYPH_FONT = `${GLYPH_FONT_SIZE}px 'VT323', 'Segoe UI Symbol', 'Noto Sans Runic', 'Noto Sans Ethiopic', 'Noto Sans Canadian Aboriginal', monospace`;
 // Font sizes from Tiles.module.scss (1.8em / 2.2em / 2.5em) relative to a 3em cell
 const GLYPH_LEVEL_SCALE = [0, 1.35, 1.6, 1.8];
+// Farms and waste are ground cover, so they lie flat on the board instead of standing up
+const FLAT_GLYPH_TYPES: string[] = [TileType.Farm, TileType.Waste];
+const FLAT_GLYPH_SCALE = 0.8;
+
+type GlyphAlign = 'bottom' | 'center';
 
 interface SparkState {
   sprite: THREE.Sprite;
@@ -279,6 +284,9 @@ export class ThreeBoardGlyphFactory implements ThreeBoardContentFactory {
 
   private textures = new Map<string, THREE.CanvasTexture>();
   private materials = new Map<string, THREE.SpriteMaterial>();
+  private flatMaterials = new Map<string, THREE.MeshBasicMaterial>();
+  // Lies on the board with the top of the glyph pointing "up" the board (-z)
+  private flatGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   private glowMaterials = new Map<string, THREE.MeshBasicMaterial>();
   private glowTexture: THREE.CanvasTexture;
   private glowGeometry = new THREE.PlaneGeometry(0.9, 0.9);
@@ -293,13 +301,27 @@ export class ThreeBoardGlyphFactory implements ThreeBoardContentFactory {
     const glyph = getTileGlyph(tile);
     const scale = GLYPH_LEVEL_SCALE[tile.level] ?? 1;
 
-    const sprite = new THREE.Sprite(this.getSpriteMaterial(glyph.char, glyph.color, isPreview));
-    sprite.center.set(0.5, GLYPH_PADDING / GLYPH_CANVAS_SIZE);
-    sprite.scale.setScalar(scale);
     // Slight random offset keeps a full board from looking like a spreadsheet
     const random = createSeededRandom(x, y);
-    sprite.position.set((random() - 0.5) * 0.08, 0, (random() - 0.5) * 0.08);
-    group.add(sprite);
+    const offsetX = (random() - 0.5) * 0.08;
+    const offsetZ = (random() - 0.5) * 0.08;
+
+    if (FLAT_GLYPH_TYPES.includes(tile.type)) {
+      const flat = new THREE.Mesh(
+        this.flatGeometry,
+        this.getFlatMaterial(glyph.char, glyph.color, isPreview)
+      );
+      flat.scale.setScalar(scale * FLAT_GLYPH_SCALE);
+      // Just above the glow and cell overlays, below the highlight outlines
+      flat.position.set(offsetX, 0.0045, offsetZ);
+      group.add(flat);
+    } else {
+      const sprite = new THREE.Sprite(this.getSpriteMaterial(glyph.char, glyph.color, isPreview));
+      sprite.center.set(0.5, GLYPH_PADDING / GLYPH_CANVAS_SIZE);
+      sprite.scale.setScalar(scale);
+      sprite.position.set(offsetX, 0, offsetZ);
+      group.add(sprite);
+    }
 
     // A soft pool of the tile's colour under the glyph, like light spilling on the floor
     const glow = new THREE.Mesh(this.glowGeometry, this.getGlowMaterial(glyph.color, isPreview));
@@ -330,6 +352,7 @@ export class ThreeBoardGlyphFactory implements ThreeBoardContentFactory {
         material.color.copy(lightTint);
       }
     });
+    this.flatMaterials.forEach(material => material.color.copy(lightTint));
 
     // Recreates the CSS power-flash keyframes: fade in while rising, 800ms loop
     this.sparks.forEach(state => {
@@ -352,6 +375,8 @@ export class ThreeBoardGlyphFactory implements ThreeBoardContentFactory {
   dispose(): void {
     this.textures.forEach(texture => texture.dispose());
     this.materials.forEach(material => material.dispose());
+    this.flatMaterials.forEach(material => material.dispose());
+    this.flatGeometry.dispose();
     this.glowMaterials.forEach(material => material.dispose());
     this.glowTexture.dispose();
     this.glowGeometry.dispose();
@@ -384,6 +409,27 @@ export class ThreeBoardGlyphFactory implements ThreeBoardContentFactory {
     return material;
   }
 
+  private getFlatMaterial(
+    char: string,
+    color: string,
+    isPreview: boolean
+  ): THREE.MeshBasicMaterial {
+    const key = `${char}|${color}|${isPreview ? 'preview' : 'solid'}`;
+    let material = this.flatMaterials.get(key);
+
+    if (!material) {
+      material = new THREE.MeshBasicMaterial({
+        map: this.getGlyphTexture(char, color, 'center'),
+        transparent: true,
+        opacity: isPreview ? PREVIEW_OPACITY : 1,
+        depthWrite: false,
+      });
+      this.flatMaterials.set(key, material);
+    }
+
+    return material;
+  }
+
   private getGlowMaterial(color: string, isPreview: boolean): THREE.MeshBasicMaterial {
     const key = `${color}|${isPreview}`;
     let material = this.glowMaterials.get(key);
@@ -403,8 +449,12 @@ export class ThreeBoardGlyphFactory implements ThreeBoardContentFactory {
     return material;
   }
 
-  private getGlyphTexture(char: string, color: string): THREE.CanvasTexture {
-    const key = `${char}|${color}`;
+  private getGlyphTexture(
+    char: string,
+    color: string,
+    align: GlyphAlign = 'bottom'
+  ): THREE.CanvasTexture {
+    const key = `${char}|${color}|${align}`;
     let texture = this.textures.get(key);
 
     if (!texture) {
@@ -418,10 +468,15 @@ export class ThreeBoardGlyphFactory implements ThreeBoardContentFactory {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
 
-        // Stand the glyph on the bottom of the canvas so it sits on the board
         const metrics = ctx.measureText(char);
+        const ascent = metrics.actualBoundingBoxAscent || 0;
         const descent = metrics.actualBoundingBoxDescent || 0;
-        const baseline = GLYPH_CANVAS_SIZE - GLYPH_PADDING - descent;
+        // Standing glyphs sit on the bottom of the canvas so they stand on the board;
+        // flat glyphs are centered so they sit in the middle of their cell
+        const baseline =
+          align === 'center'
+            ? (GLYPH_CANVAS_SIZE + ascent - descent) / 2
+            : GLYPH_CANVAS_SIZE - GLYPH_PADDING - descent;
 
         ctx.shadowColor = color;
         ctx.shadowBlur = 10;

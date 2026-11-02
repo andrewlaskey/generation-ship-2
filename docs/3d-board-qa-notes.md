@@ -65,9 +65,13 @@ behave the same way.
       disappear against the black board.
 14. **Glyph sizes are about 1.5× the CSS em ratio.** At true scale they looked tiny once in
     perspective. The scales are `GLYPH_LEVEL_SCALE` in `ThreeBoardContent.ts`.
-15. **Glyph extras:** each glyph has a soft colored glow on the floor beneath it, and the
+15. **Farm and waste glyphs lie flat on the board.** They're ground cover, so they're drawn as
+    flat decals centered in their cell, with the top of each glyph toward the far edge of the
+    board. The other tile types stand up as billboards. The list is `FLAT_GLYPH_TYPES` in
+    `ThreeBoardContent.ts`.
+16. **Glyph extras:** each glyph has a soft colored glow on the floor beneath it, and the
     power ⚡ flash loops on the same 800ms cycle as the CSS `power-flash` keyframes.
-16. **WebGL fallback.** If the WebGL renderer fails to start, the view falls back to the
+17. **WebGL fallback.** If the WebGL renderer fails to start, the view falls back to the
     classic 2D board.
 
 ## Not done / follow-ups
