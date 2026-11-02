@@ -3,11 +3,11 @@
 Two new board views live alongside the original CSS grid. Switch between them with the new
 button in the info bar, to the right of the help button. It cycles through:
 
-| Label | View | What it renders |
+| Icon | View | What it renders |
 | --- | --- | --- |
-| `2D` | Classic (default) | The original HTML/CSS grid, unchanged |
-| `3D` | 3D models | The FPV world's GLB models on a black, dashed-grid board |
-| `ᚫ3D` | 3D glyphs | The unicode tile glyphs as standing billboard sprites on the same board |
+| Map | Classic (default) | The original HTML/CSS grid, unchanged |
+| Earth | 3D models | The FPV world's GLB models on a black, dashed-grid board |
+| Sphere | 3D glyphs | The unicode tile glyphs as billboard sprites on the same board (farms and waste lie flat) |
 
 The game logic doesn't change: both 3D views call the same `handleCellClick` as the CSS grid,
 so selecting a cell, tapping it again to rotate, Yes/No, inspect mode, and the FPV view all
@@ -102,7 +102,7 @@ behave the same way.
 
 ## QA checklist
 
-- [ ] Toggle cycles 2D → 3D → ᚫ3D → 2D, and the choice survives a reload
+- [ ] Toggle cycles map → earth → sphere → map (classic → 3D models → 3D glyphs), and the choice survives a reload
 - [ ] In both 3D views: tap a cell to see the preview, tap the same cell to rotate through all 4 orientations, then Yes places the tile and No clears the selection
 - [ ] At the board's right/bottom edge, a preview that would go off the board shows a red footprint
 - [ ] Inspect tool: tapping a cell gives an amber outline and the details panel fills in
