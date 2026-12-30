@@ -1,21 +1,13 @@
 import { describe, beforeEach, it, expect } from 'vitest';
-import { JSDOM } from 'jsdom';
 import { clearElementChildren, insertHtml } from './htmlUtils';
 
 /**
  * @vitest-environment jsdom
  */
 describe('HTML Utilities', () => {
-  let dom: JSDOM;
-  let document: Document;
-
   beforeEach(() => {
-    // Create a mock document using JSDOM
-    dom = new JSDOM('<!DOCTYPE html><div id="app"></div>');
-    document = dom.window.document;
-
-    // Replace document.querySelector with the one from the mock DOM
-    global.document = document;
+    // The jsdom test environment provides the document
+    document.body.innerHTML = '<div id="app"></div>';
   });
 
   describe('clearElementChildren', () => {
